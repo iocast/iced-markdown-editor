@@ -1,11 +1,13 @@
 //! The bundled fonts.
 //!
 //! The same font files are registered with Iced (for drawing) and measured
-//! by the core. Because text is drawn with basic shaping, the measured
-//! advances match the drawn glyph positions exactly, which keeps the caret,
-//! selection and mouse hit-testing precise.
+//! by Iced's text engine ([`crate::shaping`]), so the caret, selection and
+//! mouse hit-testing match the drawn text in every script. Characters the
+//! bundled fonts lack come from the fonts of the system.
 
+use crate::shaping::IcedShaper;
 use iced::Font;
+use iced::advanced::graphics::text::font_system;
 use iced::font::{Style as FontStyle, Weight};
 use markdown_editor_core::fonts::{Face, Fonts};
 use std::sync::{Arc, OnceLock};
@@ -70,5 +72,14 @@ pub(crate) fn font(face: Face) -> Font {
 /// The process-wide metrics of the bundled fonts.
 pub(crate) fn shared() -> &'static Arc<Fonts> {
     static SHARED: OnceLock<Arc<Fonts>> = OnceLock::new();
-    SHARED.get_or_init(|| Arc::new(Fonts::new(FONTS)))
+    SHARED.get_or_init(|| {
+        // The first document may be laid out before Iced starts and loads the
+        // fonts of the application.
+        let mut system = font_system().write().expect("write the font system");
+        for font in FONTS {
+            system.load_font(font.into());
+        }
+        drop(system);
+        Arc::new(Fonts::new(FONTS).with_shaper(IcedShaper::default()))
+    })
 }

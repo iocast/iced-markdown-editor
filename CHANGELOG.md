@@ -5,6 +5,13 @@ Format: Keep a Changelog (https://keepachangelog.com), versioning: Semantic Vers
 
 ## [Unreleased]
 
+### Added
+- Arabic, Hebrew, Hindi, Chinese and other scripts are displayed and edited correctly, with the fonts of the system where the bundled ones lack characters
+- Input methods: the text being composed appears in the document
+
+### Changed
+- The default features of `iced` are no longer switched on; the application chooses the renderer
+
 ## [0.5.0] - 2026-11-19
 
 ### Added

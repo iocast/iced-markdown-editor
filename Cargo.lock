@@ -1540,6 +1540,8 @@ dependencies = [
  "serde_json",
  "tokio",
  "unic-langid",
+ "unicode-linebreak",
+ "unicode-segmentation",
  "web-time",
 ]
 
@@ -2114,9 +2116,8 @@ dependencies = [
 
 [[package]]
 name = "markdown-editor-core"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fd842a4bb36a94e45988c7f55621767231bce938a8494a06d1ac8d9f80117a0"
+version = "0.2.0"
+source = "git+https://github.com/jaydg/markdown-editor-core.git?rev=676cdfd7017c663ff3f0a99a517f74b56c114953#676cdfd7017c663ff3f0a99a517f74b56c114953"
 dependencies = [
  "ab_glyph",
  "arboard",
@@ -2125,6 +2126,7 @@ dependencies = [
  "png",
  "pulldown-cmark",
  "syntect",
+ "unicode-segmentation",
  "web-time",
 ]
 
