@@ -3,6 +3,7 @@
 
 use crate::convert;
 use crate::fonts;
+use crate::shaping;
 use iced::widget::canvas::{self, Frame};
 use iced::widget::text::{LineHeight, Shaping};
 use iced::{Pixels, Vector};
@@ -109,15 +110,16 @@ fn iced_path(path: &Path) -> canvas::Path {
 }
 
 fn text(run: &TextRun) -> canvas::Text {
+    let content = shaping::content(run);
+    let top = run.baseline - shaping::baseline(&content, run);
     canvas::Text {
-        content: run.content.clone(),
-        position: convert::point(run.origin),
+        content,
+        position: iced::Point::new(run.origin.x, top),
         color: convert::color(run.color),
         size: Pixels(run.size),
         line_height: LineHeight::Absolute(Pixels(run.line_height)),
         font: fonts::font(run.face),
-        // Basic shaping places the glyphs at the measured advances.
-        shaping: Shaping::Basic,
+        shaping: Shaping::Advanced,
         ..canvas::Text::default()
     }
 }

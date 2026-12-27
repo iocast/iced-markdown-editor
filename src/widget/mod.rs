@@ -15,6 +15,7 @@
 //! * `dialog`: the link dialog opened from the context menu.
 
 mod dialog;
+mod input_method;
 mod menu;
 mod toolbar;
 mod view;
@@ -34,6 +35,7 @@ use crate::highlight::CodeHighlighter;
 use crate::i18n::{self, Language};
 use crate::images::{ImageLoader, ImageSettings};
 use crate::page::Paper;
+use crate::shaping;
 use crate::style::EditorStyle;
 use crate::zoom::ZoomSettings;
 use iced::widget::{Id, canvas, operation};
@@ -75,6 +77,8 @@ pub struct EditorState {
     pub(crate) language: Language,
     pub(crate) cache: RefCell<canvas::Cache>,
     pub(crate) drawn: Cell<Option<Drawn>>,
+    /// Version of the fonts that the text was measured with.
+    pub(crate) fonts: Cell<u32>,
     /// The text fields of the link dialog.
     pub(crate) link_text_id: Id,
     pub(crate) link_url_id: Id,
@@ -140,6 +144,7 @@ impl EditorState {
             language: Language::default(),
             cache: RefCell::new(canvas::Cache::new()),
             drawn: Cell::new(None),
+            fonts: Cell::new(shaping::fonts_version()),
             link_text_id: Id::unique(),
             link_url_id: Id::unique(),
         };
@@ -271,6 +276,17 @@ impl EditorState {
             Subscription::none()
         };
         Subscription::batch([blink, drops])
+    }
+
+    /// Lays the document out for the size of the page. Text is measured again
+    /// when the application has loaded a font.
+    pub(crate) fn sync(&self, size: iced::Size) {
+        self.core
+            .sync_viewport(crate::convert::size_from_iced(size));
+        let fonts = shaping::fonts_version();
+        if self.fonts.replace(fonts) != fonts {
+            self.core.relayout();
+        }
     }
 
     /// Carries out work the core asked for.

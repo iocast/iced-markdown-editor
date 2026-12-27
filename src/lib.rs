@@ -100,6 +100,7 @@ pub(crate) mod draw;
 pub(crate) mod fonts;
 pub mod i18n;
 pub mod images;
+pub(crate) mod shaping;
 pub mod style;
 pub mod widget;
 

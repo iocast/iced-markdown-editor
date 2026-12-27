@@ -4,7 +4,7 @@
 
 use super::toolbar::{self, fill};
 use super::{Action, Command, EditorState, Inner, Mode};
-use super::{dialog, menu};
+use super::{dialog, input_method, menu};
 use crate::convert;
 use crate::draw;
 use crate::fonts;
@@ -132,7 +132,7 @@ impl<'a> canvas::Program<Action> for Page<'a> {
             // an empty scroll is the message that makes the application
             // build the view again.
             canvas::Event::Window(window::Event::RedrawRequested(_)) if self.fit => {
-                editor.sync_viewport(convert::size_from_iced(size));
+                editor.sync(size);
                 let content = editor.layout.borrow().content_height;
                 ((content - size.height).abs() > 0.5)
                     .then(|| canvas::Action::publish(Action(Inner::ScrollBy { dx: 0.0, dy: 0.0 })))
@@ -291,6 +291,15 @@ impl<'a> canvas::Program<Action> for Page<'a> {
                 }
                 publish(Inner::ScrollBy { dx, dy })
             }
+            canvas::Event::InputMethod(event) if input_method::accepts_text(editor) => {
+                use iced::advanced::input_method::Event;
+                match event {
+                    Event::Opened => None,
+                    Event::Preedit(text, _) => publish(Inner::Compose(text.clone())),
+                    Event::Commit(text) => publish(Inner::Commit(text.clone())),
+                    Event::Closed => publish(Inner::EndCompose),
+                }
+            }
             canvas::Event::Keyboard(keyboard::Event::ModifiersChanged(modifiers)) => {
                 page.modifiers = *modifiers;
                 Some(canvas::Action::publish(Action(Inner::Modifiers(
@@ -383,7 +392,7 @@ impl<'a> canvas::Program<Action> for Page<'a> {
         let editor = self.state;
         let size = bounds.size();
         let core_size = convert::size_from_iced(size);
-        editor.sync_viewport(core_size);
+        editor.sync(size);
         let (sx, sy) = editor.clamped_scroll();
         let palette = convert::palette(&editor.style.palette);
         let core_palette = editor.style.palette;
@@ -629,6 +638,10 @@ impl<'a> MarkdownEditor<'a> {
         })
         .width(Length::Fill)
         .height(page_height);
+        let page = Element::new(input_method::WithInputMethod {
+            state,
+            page: page.into(),
+        });
         // Always a stack, so the canvas keeps its state when the menu opens.
         let mut layers = Stack::new().width(Length::Fill).height(height).push(page);
         if let Some(at) = state.context_menu.filter(|_| self.context_menu) {
@@ -891,6 +904,26 @@ mod tests {
         h.click(at);
         assert!(h.typed("s"));
         assert_eq!(h.editor.markdown(), "hellos\n");
+    }
+
+    #[test]
+    fn an_input_method_composes_in_the_document() {
+        use iced::advanced::input_method::Event as Ime;
+        let mut h = Harness::new("ab\n", false);
+        let at = Point::new(10.0, 10.0);
+        let preedit = |text: &str| canvas::Event::InputMethod(Ime::Preedit(text.into(), None));
+        assert!(!h.send(preedit("ni"), at), "not focused");
+
+        let after_a = h.at(0, 1);
+        h.click(after_a);
+        assert!(h.send(preedit("ni"), at));
+        assert!(h.send(preedit("ni hao"), at));
+        h.send(preedit(""), at);
+        assert!(h.send(canvas::Event::InputMethod(Ime::Commit("你好".into())), at));
+        assert_eq!(h.editor.markdown(), "a你好b\n");
+
+        let area = input_method::caret_area(&h.editor, h.bounds).expect("the caret");
+        assert!((area.x - (h.at(0, 3).x - 1.0)).abs() < 0.1);
     }
 
     #[test]

@@ -22,8 +22,12 @@ images = ["markdown-editor-core/images", "iced/image", "dep:bytes"]
 
 [dependencies]
 # Document, Markdown, layout and editing: everything but the interface.
-markdown-editor-core = "^0.1.2"
-iced = { version = "^0.14", features = ["canvas"] }
+markdown-editor-core = { version = "^0.2", git = "https://github.com/jaydg/markdown-editor-core.git", rev = "676cdfd7017c663ff3f0a99a517f74b56c114953" }
+# Without the default features, the application chooses the renderer.
+iced = { version = "^0.14", default-features = false, features = ["advanced", "advanced-shaping", "canvas"] }
+# Where lines may break and what the caret moves over; Iced has them as well.
+unicode-linebreak = "^0.1"
+unicode-segmentation = "^1.12"
 # Instant / SystemTime that also work in the browser.
 web-time = "^1.1"
 # Translations of the built-in toolbar and status bar (Project Fluent).
@@ -34,9 +38,10 @@ bytes = { version = "^1.10", optional = true }
 
 # Desktop only.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-iced = { version = "^0.14", features = ["tokio"] }
+iced = { version = "^0.14", default-features = false, features = ["tokio"] }
 
 [dev-dependencies]
+iced = "^0.14"
 fluent-syntax = "^0.12"
 rfd = "^0.17"
 serde = { version = "^1.0", features = ["derive"] }
